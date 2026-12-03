@@ -2,7 +2,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 from fastapi import APIRouter
 from app.db import db
-from app.services.remap import read_lba, verify_readback, write_lba
+from app.services.remap import read_lba, verify_readback, write_lba, write_lane
 
 router = APIRouter()
 
@@ -19,14 +19,16 @@ class ReadIn(BaseModel):
 
 @router.post("/读写/写入")
 def host_write(body: WriteIn):
-    with db() as conn:
-        return write_lba(conn, body.lba, body.payload, cut=False)
+    with write_lane(body.lba):
+        with db() as conn:
+            return write_lba(conn, body.lba, body.payload, cut=False)
 
 
 @router.post("/读写/半截")
 def host_cut(body: WriteIn):
-    with db() as conn:
-        return write_lba(conn, body.lba, body.payload, cut=True)
+    with write_lane(body.lba):
+        with db() as conn:
+            return write_lba(conn, body.lba, body.payload, cut=True)
 
 
 @router.post("/读写/读出")

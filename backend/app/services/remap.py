@@ -1,6 +1,27 @@
 from __future__ import annotations
+import threading
+from contextlib import contextmanager
 from fastapi import HTTPException
+from app.db import db
 from app.services.common import now_iso, row_dict
+
+_lane_guard = threading.Lock()
+_lane_locks: dict[tuple[int, int], threading.Lock] = {}
+
+
+@contextmanager
+def write_lane(lba: int):
+    """同一介质同一逻辑号的写/半截串进一条车道：同一拍只能有一个迁写主人。
+
+    车道只按(介质, 逻辑号)分，别的逻辑号、别的卡各走各的，互不串。
+    """
+    with db() as conn:
+        media = media_one(conn)
+    key = (media["id"], lba)
+    with _lane_guard:
+        lock = _lane_locks.setdefault(key, threading.Lock())
+    with lock:
+        yield
 
 
 def rules_one(conn):
@@ -177,6 +198,8 @@ def write_lba(conn, lba: int, payload: str, cut: bool) -> dict:
     mapped = map_of(conn, media["id"], lba)
     if mapped is None:
         raise HTTPException(404, "逻辑号不在盘上")
+    if cut and mapped["align"] == "错位":
+        raise HTTPException(409, "在途未收口，半截拒写")
     block = block_at(conn, media["id"], mapped["phys_no"])
     if block is None:
         raise HTTPException(404, "映射指向的物理块不在")

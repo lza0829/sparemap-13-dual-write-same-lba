@@ -12,6 +12,7 @@ import Erase from "./pages/Erase";
 import Trail from "./pages/Trail";
 import Verify from "./pages/Verify";
 import Rules from "./pages/Rules";
+import Twin from "./pages/Twin";
 
 const links = [
   ["/", "盘面"],
@@ -26,6 +27,7 @@ const links = [
   ["/trail", "迁迹"],
   ["/verify", "核读"],
   ["/rules", "块规"],
+  ["/twin", "双写"],
 ];
 
 export default function App() {
@@ -53,6 +55,7 @@ export default function App() {
             <Route path="/trail" element={<Trail />} />
             <Route path="/verify" element={<Verify />} />
             <Route path="/rules" element={<Rules />} />
+            <Route path="/twin" element={<Twin />} />
           </Routes>
         </main>
         <nav className="rail">
